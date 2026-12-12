@@ -16,7 +16,14 @@ class RustCrypto {
       final dllPath = path.join(exeDir, 'rust_crypto.dll');
       _lib = ffi.DynamicLibrary.open(dllPath);
     } else if (Platform.isLinux) {
-      _lib = ffi.DynamicLibrary.open('rust_crypto/target/release/librust_crypto.so');
+      final exePath = Platform.resolvedExecutable;
+      final exeDir = path.dirname(exePath);
+      final bundledSoPath = path.join(exeDir, 'lib', 'librust_crypto.so');
+      if (File(bundledSoPath).existsSync()) {
+        _lib = ffi.DynamicLibrary.open(bundledSoPath);
+      } else {
+        _lib = ffi.DynamicLibrary.open('rust_crypto/target/release/librust_crypto.so');
+      }
     } else if (Platform.isMacOS) {
       final exePath = Platform.resolvedExecutable;
       final exeDir = path.dirname(exePath);

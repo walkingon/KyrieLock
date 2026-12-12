@@ -126,3 +126,10 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Install Rust crypto shared library
+set(RUST_CRYPTO_SO "${CMAKE_CURRENT_SOURCE_DIR}/../rust_crypto/target/release/librust_crypto.so")
+if(EXISTS "${RUST_CRYPTO_SO}")
+  install(FILES "${RUST_CRYPTO_SO}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()

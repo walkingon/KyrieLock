@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=${APP_DISPLAY_NAME}
+GenericName=File Encryption Client
+Comment=${APP_DESCRIPTION}
+Exec=${APP_BINARY_NAME} %U
+Icon=${APP_ID}
+Categories=Utility;Security;
+Keywords=encrypt;decrypt;encryption;security;vault;kyrielock;
+StartupNotify=true

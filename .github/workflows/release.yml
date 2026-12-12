@@ -11,9 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v5
         with:
-          distribution: 'zulu'
+          distribution: 'temurin'
           java-version: '17'
       
       - uses: subosito/flutter-action@v2
@@ -82,6 +83,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install unzip
+        run: choco install unzip -y
+        shell: powershell
       
       - uses: subosito/flutter-action@v2
         with:
@@ -202,38 +207,58 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev dpkg-dev desktop-file-utils
+      
+      - name: Install appimagetool
+        run: |
+          mkdir -p "$RUNNER_TEMP/appimage-tools"
+          curl -fL --retry 3 --max-time 120 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimage-tools/appimagetool.AppImage"
+          curl -fL --retry 3 --max-time 120 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o "$RUNNER_TEMP/appimage-tools/runtime-x86_64"
+          chmod +x "$RUNNER_TEMP/appimage-tools/appimagetool.AppImage"
+          printf '#!/bin/sh\nexec "%s/appimagetool.AppImage" --appimage-extract-and-run --runtime-file "%s/runtime-x86_64" "$@"\n' "$RUNNER_TEMP/appimage-tools" "$RUNNER_TEMP/appimage-tools" > "$RUNNER_TEMP/appimage-tools/appimagetool"
+          chmod +x "$RUNNER_TEMP/appimage-tools/appimagetool"
+          echo "$RUNNER_TEMP/appimage-tools" >> "$GITHUB_PATH"
+      
+      - name: Install Fastforge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL https://fastforge.dev/install.sh | FASTFORGE_INSTALL_DIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       
       - name: Build Rust library
         run: |
           cd rust_crypto
           cargo build --release
-          cd ..
-          cp rust_crypto/target/release/librust_crypto.so .
       
-      - name: Build Linux
+      - name: Build and package Linux (.deb and AppImage)
         run: |
           flutter pub get
-          flutter build linux --release
+          fastforge --no-version-check package \
+            --platform linux \
+            --targets deb,appimage \
+            --skip-clean \
+            --artifact-name 'kyrie-lock-v{{build_name}}-{{platform}}.{{ext}}'
       
-      - name: Create Linux tarball
+      - name: Verify Linux packages and generate checksums
         run: |
-          VERSION=${GITHUB_REF#refs/tags/}
-          cd build/linux/x64/release/bundle
-          tar -czf ../../../../../kyrie-lock-${VERSION}-linux.tar.gz *
+          ls -la dist/*/
+          test -n "$(find dist -name '*.deb' -print -quit)"
+          test -n "$(find dist -name '*.AppImage' -print -quit)"
+          for f in dist/*/*.deb dist/*/*.AppImage; do
+            (cd "$(dirname "$f")" && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
+          done
       
-      - name: Generate Linux checksum
-        run: |
-          VERSION=${GITHUB_REF#refs/tags/}
-          sha256sum kyrie-lock-${VERSION}-linux.tar.gz > kyrie-lock-${VERSION}-linux.tar.gz.sha256
-      
-      - name: Upload Linux
+      - name: Upload Linux packages
         uses: actions/upload-artifact@v4
         with:
-          name: linux-tarball
+          name: linux-release
+          if-no-files-found: error
           path: |
-            kyrie-lock-*-linux.tar.gz
-            kyrie-lock-*-linux.tar.gz.sha256
+            dist/**/*.deb
+            dist/**/*.deb.sha256
+            dist/**/*.AppImage
+            dist/**/*.AppImage.sha256
 
   release:
     needs: [build-android, build-windows, build-macos, build-linux]
@@ -260,7 +285,7 @@ jobs:
           if [ -f artifacts/macos-dmg/kyrie-lock-*-macos.zip.sha256 ]; then
             cat artifacts/macos-dmg/kyrie-lock-*-macos.zip.sha256 >> SHA256SUMS.txt
           fi
-          cat artifacts/linux-tarball/kyrie-lock-*-linux.tar.gz.sha256 >> SHA256SUMS.txt
+          find artifacts/linux-release -name '*.sha256' -exec cat {} + >> SHA256SUMS.txt
       
       - name: Create Release
         uses: softprops/action-gh-release@v1
@@ -270,7 +295,8 @@ jobs:
             artifacts/windows-zip/kyrie-lock-*-windows.zip
             artifacts/macos-dmg/kyrie-lock-*-macos.dmg
             artifacts/macos-dmg/kyrie-lock-*-macos.zip
-            artifacts/linux-tarball/kyrie-lock-*-linux.tar.gz
+            artifacts/linux-release/**/*.deb
+            artifacts/linux-release/**/*.AppImage
             SHA256SUMS.txt
           draft: false
           prerelease: false

@@ -19,7 +19,7 @@
 - **Android**: `app-release.apk`
 - **Windows**: `kyrie-lock-windows.zip` (解压后运行)
 - **macOS**: `kyrie-lock-macos.dmg` 或 `kyrie-lock-macos.zip`
-- **Linux**: `kyrie-lock-linux.tar.gz` (解压后运行)
+- **Linux**: `kyrie-lock-v<version>-linux.deb` (Debian/Ubuntu 安装包) 与 `kyrie-lock-v<version>-linux.AppImage` (通用免安装包)
 
 ### 用户下载方式
 

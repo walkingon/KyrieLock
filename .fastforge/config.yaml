@@ -1,0 +1,14 @@
+version: 1
+
+project:
+  name: kyrie_lock
+  display_name: KyrieLock
+  description: A cross-platform, high-performance file encryption GUI client with a built-in viewer.
+  homepage: https://github.com/walkingon/KyrieLock
+  app_id: com.walkingon.kyrielock
+  package_name: kyrie-lock
+  icon: linux/resources/app_icon.png
+  license: Apache-2.0
+  maintainer: walkingon <yaqi616@outlook.com>
+
+output: dist/

@@ -69,3 +69,5 @@ librust_crypto.dylib
 
 # AI 
 .claude
+# Fastforge
+/dist/
