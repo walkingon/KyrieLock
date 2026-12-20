@@ -115,7 +115,7 @@ class _AboutScreenState extends State<AboutScreen> {
               const SizedBox(height: 32),
               // Copyright
               Text(
-                'Copyright © 2025 walkingon',
+                'Copyright © 2025-2026 walkingon',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
                 ),
@@ -126,7 +126,7 @@ class _AboutScreenState extends State<AboutScreen> {
                 onPressed: () => _launchURL(
                     'https://github.com/walkingon/KyrieLock/blob/main/LICENSE'),
                 child: Text(
-                  'Apache License Version 2.0',
+                  'Apache 2.0-NC License',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.primary,
                   ),
